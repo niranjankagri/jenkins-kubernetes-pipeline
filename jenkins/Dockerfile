@@ -3,10 +3,10 @@
 #
 # Tools: docker CLI (talks to the host's Docker through the mounted socket), kind + kubectl (Kubernetes),
 # Node 26 (the service's unit tests), Python 3 (the API tests).
-FROM docker:29.9.2-cli AS docker-cli
+FROM docker:29.10.1-cli AS docker-cli
 FROM node:26-trixie-slim AS node
 
-FROM jenkins/jenkins:2.580.2-lts-jdk21
+FROM jenkins/jenkins:2.580.3-lts-jdk21
 
 USER root
 
