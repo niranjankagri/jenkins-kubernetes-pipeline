@@ -39,13 +39,25 @@ export const ROOMS: readonly Room[] = [
 const MAX_HOURS = 8;
 const FIELDS = ['roomId', 'title', 'start', 'end', 'attendees'];
 
+/**
+ * True when a YYYY-MM-DD day exists in the calendar. Date alone does not tell: it rolls 30 February over to
+ * 2 March instead of refusing it, so the day must come back unchanged.
+ */
+function isRealDay(day: string): boolean {
+  const date = new Date(`${day}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(day);
+}
+
 /** Parses an ISO-8601 date-time with a time zone; anything else is a 400 on that field. */
 function parseTime(value: unknown, field: string): Date {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(value)) {
     throw new BookingError(400, `${field} must be an ISO-8601 date-time with a time zone`, field);
   }
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) throw new BookingError(400, `${field} is not a real date`, field);
+  // The day is checked as the client wrote it, before the time zone moves it.
+  if (Number.isNaN(date.getTime()) || !isRealDay(value.slice(0, 10))) {
+    throw new BookingError(400, `${field} is not a real date`, field);
+  }
   return date;
 }
 
@@ -64,6 +76,7 @@ export function createStore() {
       if (day !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(day)) {
         throw new BookingError(400, 'date must be YYYY-MM-DD', 'date');
       }
+      if (day !== undefined && !isRealDay(day)) throw new BookingError(400, 'date is not a real date', 'date');
       return bookings
         .filter((b) => roomId === undefined || b.roomId === roomId)
         .filter((b) => day === undefined || b.start.startsWith(day))
